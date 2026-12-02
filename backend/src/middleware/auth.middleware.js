@@ -1,8 +1,8 @@
 import jwt from "jsonwebtoken";
+import User from "../models/user.model.js";
 
-export const protect = (req, res, next) => {
+export const protect = async (req, res, next) => {
   const authHeader = req.headers.authorization;
- // data?.user?.name  data.user.name   
   if (!authHeader?.startsWith("Bearer ")) {
     return res.status(401).json({
       success: false,
@@ -13,7 +13,17 @@ export const protect = (req, res, next) => {
   try {
     const token = authHeader.split(" ")[1];
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.userId = decoded.sub;
+    const user = await User.findById(decoded.sub).select("role");
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: "User no longer exists"
+      });
+    }
+
+    req.userId = user._id.toString();
+    req.userRole = user.role;
     next();
   } catch {
     return res.status(401).json({
@@ -22,3 +32,16 @@ export const protect = (req, res, next) => {
     });
   }
 };
+
+export const authorizeRoles = (...allowedRoles) => (req, res, next) => {
+  if (!allowedRoles.includes(req.userRole)) {
+    return res.status(403).json({
+      success: false,
+      message: "You do not have permission to perform this action"
+    });
+  }
+
+  next();
+};
+
+

@@ -28,7 +28,8 @@ export const createContact = async (req, res) => {
 // GET ALL CONTACTS
 export const getContacts = async (req, res) => {
     try {
-        const contacts = await Contact.find({ user: req.userId });
+        const filter = req.userRole === "admin" ? {} : { user: req.userId };
+        const contacts = await Contact.find(filter);
 
         res.status(200).json({
             success: true,
@@ -46,10 +47,11 @@ export const getContacts = async (req, res) => {
 // GET SINGLE CONTACT
 export const getContactById = async (req, res) => {
     try {
-        const contact = await Contact.findOne({
-            _id: req.params.id,
-            user: req.userId
-        });
+        const filter = { _id: req.params.id };
+        if (req.userRole !== "admin") {
+            filter.user = req.userId;
+        }
+        const contact = await Contact.findOne(filter);
 
         if (!contact) {
             return res.status(404).json({
@@ -75,8 +77,12 @@ export const getContactById = async (req, res) => {
 export const updateContact = async (req, res) => {
     try {
         const { name, email } = req.body;
+        const filter = { _id: req.params.id };
+        if (req.userRole !== "admin") {
+            filter.user = req.userId;
+        }
         const contact = await Contact.findOneAndUpdate(
-            { _id: req.params.id, user: req.userId },
+            filter,
             { name, email },
             { new: true, runValidators: true }
         );
@@ -105,10 +111,11 @@ export const updateContact = async (req, res) => {
 // DELETE CONTACT
 export const deleteContact = async (req, res) => {
     try {
-        const contact = await Contact.findOneAndDelete({
-            _id: req.params.id,
-            user: req.userId
-        });
+        const filter = { _id: req.params.id };
+        if (req.userRole !== "admin") {
+            filter.user = req.userId;
+        }
+        const contact = await Contact.findOneAndDelete(filter);
 
         if (!contact) {
             return res.status(404).json({

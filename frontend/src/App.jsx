@@ -22,6 +22,13 @@ const schema = yup.object({
 
 function App() {
   const [token, setToken] = useState(() => localStorage.getItem("token"));
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("user"));
+    } catch {
+      return null;
+    }
+  });
   const [authMode, setAuthMode] = useState("login");
   const [authError, setAuthError] = useState("");
   const [authForm, setAuthForm] = useState({
@@ -55,7 +62,9 @@ function App() {
         : await login({ email: authForm.email, password: authForm.password }).unwrap();
 
       localStorage.setItem("token", result.token);
+      localStorage.setItem("user", JSON.stringify(result.user));
       setToken(result.token);
+      setCurrentUser(result.user);
       setAuthForm({ name: "", email: "", password: "" });
     } catch (error) {
       setAuthError(error?.data?.message || "Authentication failed");
@@ -64,7 +73,9 @@ function App() {
 
   const handleLogout = () => {
     localStorage.removeItem("token");
+    localStorage.removeItem("user");
     setToken(null);
+    setCurrentUser(null);
   };
 
   if (!token) {
@@ -173,6 +184,7 @@ function App() {
     <main className="container">
       <section className="card">
         <h1>Contacts</h1>
+        {currentUser?.role === "admin" && <p><strong>Admin: All contacts</strong></p>}
         <button type="button" onClick={handleLogout}>
           Logout
         </button>

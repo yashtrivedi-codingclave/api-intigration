@@ -2,8 +2,8 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import User from "../models/user.model.js";
 
-const generateToken = (userId) =>
-  jwt.sign({ sub: userId.toString() }, process.env.JWT_SECRET, {
+const generateToken = (user) =>
+  jwt.sign({ sub: user._id.toString(), role: user.role }, process.env.JWT_SECRET, {
     expiresIn: "1d"
   });
 
@@ -31,8 +31,8 @@ export const register = async (req, res) => {
     res.status(201).json({
       success: true,
       message: "Registered successfully",
-      token: generateToken(user._id),
-      user: { id: user._id, name: user.name, email: user.email }
+      token: generateToken(user),
+      user: { id: user._id, name: user.name, email: user.email, role: user.role }
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -53,8 +53,8 @@ export const login = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      token: generateToken(user._id),
-      user: { id: user._id, name: user.name, email: user.email }
+      token: generateToken(user),
+      user: { id: user._id, name: user.name, email: user.email, role: user.role }
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
