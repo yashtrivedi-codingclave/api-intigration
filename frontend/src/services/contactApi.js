@@ -19,8 +19,10 @@ export const contactApi = createApi({
   endpoints: (builder) => ({
     // GET /contacts
     getContacts: builder.query({
-      query: () => "/contacts",
-      transformResponse: (response) => response.data,
+      query: (params) => ({
+        url: "/contacts",
+        params,
+      }),
       providesTags: ["Contact"],
     }),
 

@@ -109,6 +109,39 @@ li span {
   background: #6b7280;
 }
 
+.contact-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.contact-controls select {
+  min-width: 120px;
+  padding: 11px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: white;
+  font: inherit;
+}
+
+.sort-direction {
+  background: #4b5563;
+}
+
+.pagination,
+.pagination-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pagination {
+  justify-content: space-between;
+  margin-top: 16px;
+  color: #4b5563;
+  font-size: 14px;
+}
 
 .error {
   color: #b91c1c;
@@ -117,5 +150,14 @@ li span {
 @media (max-width: 620px) {
   form {
     grid-template-columns: 1fr;
+  }
+
+  .contact-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .pagination {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }

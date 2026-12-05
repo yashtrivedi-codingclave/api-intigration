@@ -22,6 +22,10 @@ const schema = yup.object({
 
 function App() {
   const [token, setToken] = useState(() => localStorage.getItem("token"));
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState("createdAt");
+  const [sortOrder, setSortOrder] = useState("desc");
   const [currentUser, setCurrentUser] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("user"));
@@ -42,11 +46,16 @@ function App() {
   const [deletingId, setDeletingId] = useState(null);
 
   const {
-    data: contacts = [],
+    currentData: contactsResult,
     isLoading,
     isError,
     error,
-  } = useGetContactsQuery(undefined, { skip: !token });
+  } = useGetContactsQuery(
+    { page, limit: 10, search, sortBy, sortOrder },
+    { skip: !token }
+  );
+  const contacts = contactsResult?.data ?? [];
+  const pagination = contactsResult?.pagination;
 
   const [createContact, { isLoading: creating }] = useCreateContactMutation();
   const [updateContact, { isLoading: updating }] = useUpdateContactMutation();
@@ -150,6 +159,7 @@ function App() {
         setEditingId(null);
       } else {
         await createContact(contact).unwrap();
+        setPage(1);
       }
 
       reset({ name: "", email: "" });
@@ -173,6 +183,9 @@ function App() {
 
     try {
       await deleteContact(id).unwrap();
+      if (contacts.length === 1 && page > 1) {
+        setPage(page - 1);
+      }
     } catch (err) {
       console.error("Failed to delete contact:", err);
     } finally {
@@ -221,12 +234,51 @@ function App() {
           </button>
         )}
 
+        <div className="contact-controls">
+          <input
+            type="search"
+            placeholder="Search name or email"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
+          />
+          <select
+            aria-label="Sort contacts by"
+            value={sortBy}
+            onChange={(event) => {
+              setSortBy(event.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="createdAt">Date added</option>
+            <option value="name">Name</option>
+            <option value="email">Email</option>
+          </select>
+          <button
+            type="button"
+            className="sort-direction"
+            aria-label="Change sort direction"
+            onClick={() => {
+              setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+              setPage(1);
+            }}
+          >
+            {sortOrder === "asc" ? "Ascending" : "Descending"}
+          </button>
+        </div>
+
         {isLoading && <p>Loading contacts...</p>}
 
         {isError && (
           <p className="error">
             {error?.data?.message || "Could not load contacts"}
           </p>
+        )}
+
+        {!isLoading && !isError && contacts.length === 0 && (
+          <p>No contacts found.</p>
         )}
 
         <ul>
@@ -257,6 +309,30 @@ function App() {
             </li>
           ))}
         </ul>
+
+        {pagination && pagination.totalPages > 0 && (
+          <div className="pagination">
+            <span>
+              Page {pagination.page} of {pagination.totalPages} ({pagination.total} contacts)
+            </span>
+            <div className="pagination-actions">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage(page - 1)}
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                disabled={page >= pagination.totalPages}
+                onClick={() => setPage(page + 1)}
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </section>
     </main>
   );

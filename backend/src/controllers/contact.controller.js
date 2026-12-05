@@ -21,19 +21,57 @@ export const createContact = async (req, res) => {
         res.status(500).json({
             success: false,
             message: error.message
-        });
+        }); 
     }
 };
 
 // GET ALL CONTACTS
 export const getContacts = async (req, res) => {
     try {
-        const filter = req.userRole === "admin" ? {} : { user: req.userId };
-        const contacts = await Contact.find(filter);
+        // 1. Pagination
+        const page = Math.max(1, Number(req.query.page) || 1);
+        const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 10));
+        const skip = (page - 1) * limit;
 
+        // 2. Search
+        const search = req.query.search || "";
+
+        // 3. Sorting
+        const sortBy = req.query.sortBy || "createdAt";
+        const sortOrder = req.query.sortOrder === "asc" ? 1 : -1;
+
+        // 4. Filter
+        const filter = req.userRole === "admin"
+            ? {}
+            : { user: req.userId };
+
+        if (search) {
+            filter.$or = [
+                { name: { $regex: search, $options: "i" } },
+                { email: { $regex: search, $options: "i" } }
+            ];
+        }
+
+        // 5. Get Contacts
+        const [contacts, total] = await Promise.all([
+            Contact.find(filter)
+                .sort({ [sortBy]: sortOrder })
+                .skip(skip)
+                .limit(limit),
+
+            Contact.countDocuments(filter)
+        ]);
+
+        // 6. Response
         res.status(200).json({
             success: true,
-            data: contacts
+            data: contacts,
+            pagination: {
+                page,
+                limit,
+                total,
+                totalPages: Math.ceil(total / limit)
+            }
         });
 
     } catch (error) {
@@ -43,6 +81,7 @@ export const getContacts = async (req, res) => {
         });
     }
 };
+
 
 // GET SINGLE CONTACT
 export const getContactById = async (req, res) => {
@@ -63,6 +102,7 @@ export const getContactById = async (req, res) => {
         res.status(200).json({
             success: true,
             data: contact
+            
         });
 
     } catch (error) {
